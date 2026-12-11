@@ -1,3 +1,4 @@
+import { NextFollowupProvider } from '../../followups/components/NextFollowup';
 // src/features/opportunities/pages/OpportunitiesPage.jsx
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -637,6 +638,7 @@ export const OpportunitiesPage = () => {
   const tableLoadingState = isLoading ? 'loading' : isError ? 'error' : opportunities.length === 0 ? 'empty' : 'success';
 
   return (
+    <NextFollowupProvider leadIds={paginatedOpportunities.map(opp => opp.leadId ?? opp.lead?.id)}>
     <div className="max-w-7xl mx-auto space-y-4 animate-in fade-in duration-300">
       {/* ── Page Header ─────────────────────────────────────────────── */}
       <PageHeader
@@ -1146,6 +1148,7 @@ export const OpportunitiesPage = () => {
         </div>
       )}
     </div>
+    </NextFollowupProvider>
   );
 };
 

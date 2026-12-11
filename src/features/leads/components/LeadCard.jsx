@@ -1,7 +1,8 @@
+import { NextFollowup } from '../../followups/components/NextFollowup';
 import { memo, useState, useRef, useEffect, useCallback } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Phone, Calendar, BookOpen, User, MoreVertical, Pencil, Trash2, Lock, Target, Copy, Check } from 'lucide-react';
+import { Phone, BookOpen, User, MoreVertical, Pencil, Trash2, Lock, Target, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
 const LeadCard = memo(({ lead, stageId, stageName, isTerminal = false, onClick, canManage = false, onEdit, onDelete }) => {
@@ -92,13 +93,6 @@ const LeadCard = memo(({ lead, stageId, stageName, isTerminal = false, onClick, 
   const maskedMobile = lead.mobile
     ? lead.mobile.toString().replace(/^(\d{2})(\d+)(\d{2})$/, '$1••••••$3')
     : '—';
-
-  const followUpDate = lead.nextFollowUpDate || lead.next_followup_date || lead.followUpDate || lead.date;
-  const formattedFollowUp = followUpDate
-    ? new Date(followUpDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
-    : null;
-
-  const isFollowUpOverdue = followUpDate && new Date(followUpDate) < new Date();
 
   const interest = lead.course?.name || lead.interestedFor || lead.interested_for;
 
@@ -269,19 +263,9 @@ const LeadCard = memo(({ lead, stageId, stageName, isTerminal = false, onClick, 
             </span>
           </div>
 
-          {formattedFollowUp && (
-            <div
-              className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${isFollowUpOverdue
-                  ? 'bg-rose-50 text-rose-600 font-bold border border-rose-100'
-                  : 'text-zinc-500'
-                }`}
-              title={lead.nextFollowUpDate ? (isFollowUpOverdue ? 'Overdue Follow-up' : 'Next Follow-up Due') : 'Lead Date'}
-            >
-              <Calendar size={9} className={`shrink-0 ${isFollowUpOverdue ? 'text-rose-500' : 'text-zinc-400'}`} />
-              <span>{formattedFollowUp}</span>
-            </div>
-          )}
+
         </div>
+        <div className="mt-2"><NextFollowup leadId={lead.id} /></div>
 
       </div>
     </div>

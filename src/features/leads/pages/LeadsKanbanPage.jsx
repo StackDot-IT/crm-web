@@ -1,3 +1,4 @@
+import { NextFollowupProvider } from '../../followups/components/NextFollowup';
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -696,6 +697,7 @@ const LeadsKanbanPage = () => {
      * The sidebar is rendered first in DOM order (correct for LTR layout).
      * On mobile it becomes a fixed overlay — does not affect board layout.
      */
+    <NextFollowupProvider leadIds={Object.values(columns).flatMap(col => (col.leads ?? []).map(lead => lead.id))}>
     <div className="flex h-full overflow-hidden bg-zinc-50">
 
       {/* ── Left: header + board ── */}
@@ -1067,6 +1069,7 @@ const LeadsKanbanPage = () => {
         onCancel={handleLostReasonCancel}
       />
     </div>
+    </NextFollowupProvider>
   );
 };
 
