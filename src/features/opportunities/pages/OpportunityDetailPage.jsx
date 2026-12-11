@@ -28,7 +28,10 @@ import {
   Target,
   GitBranch,
   Lock,
+  Pencil,
 } from 'lucide-react';
+import CorrectClosureDateDialog from '../components/CorrectClosureDateDialog';
+import EditOpportunityDialog from '../components/EditOpportunityDialog';
 import QualifyOpportunityModal from '../components/QualifyOpportunityModal';
 import LinkedinIcon from '../../../shared/components/elements/LinkedinIcon';
 import { formatExternalUrl } from '../../../shared/utils/formatters';
@@ -96,10 +99,16 @@ export const OpportunityDetailPage = () => {
 
   const queryClient = useQueryClient();
 
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDateEditOpen, setIsDateEditOpen] = useState(false);
+  const canCorrectDate = opportunity?.canCorrectOwnedClosureDate === true ||
+    (canEditOpp && (Number(rank) >= 41 ||
+      ['SUPER_ADMIN', 'COMPANY_ADMIN', 'BRANCH_MANAGER'].includes(user?.primaryRole)));
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
   const [isQualifyModalOpen, setIsQualifyModalOpen] = useState(false);
   const [selectedOutcome, setSelectedOutcome] = useState('WON');
   const [closeRemarks, setCloseRemarks] = useState('');
+  const [actualCloseDate, setActualCloseDate] = useState('');
   const [stageToMove, setStageToMove] = useState(null);
   const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
   const [optimisticStageId, setOptimisticStageId] = useState(null);
@@ -234,14 +243,15 @@ export const OpportunityDetailPage = () => {
   };
 
   const handleConfirmClose = async () => {
-    if (!opportunity || opportunity.status !== 'OPEN') return;
+    if (!opportunity || opportunity.status !== 'OPEN' || (selectedOutcome === 'WON' && !actualCloseDate)) return;
     try {
       await closeMutation.mutateAsync({
         id: opportunityId,
-        data: { outcome: selectedOutcome, remarks: closeRemarks },
+        data: { outcome: selectedOutcome, remarks: closeRemarks, ...(selectedOutcome === 'WON' && { actualCloseDate }) },
       });
       setIsCloseModalOpen(false);
       setCloseRemarks('');
+      setActualCloseDate('');
     } catch (err) {
       // Handled by query mutation toast
     }
@@ -534,9 +544,13 @@ export const OpportunityDetailPage = () => {
             </div>
 
             {/* Right: Primary Action Buttons */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {opportunity.status === 'OPEN' && canEditOpp && (
                 <>
+                  <button type="button" onClick={() => setIsEditOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50">
+                    <Pencil className="h-4 w-4" /> Edit Opportunity
+                  </button>
                   <button
                     type="button"
                     onClick={() => setIsQualifyModalOpen(true)}
@@ -666,6 +680,17 @@ export const OpportunityDetailPage = () => {
               <span className="text-base font-bold text-slate-900 block pt-1">
                 {formatDate(opportunity.closingDate)}
               </span>
+              {opportunity.status === 'WON' && opportunity.deal?.outcome === 'WON' && (
+                <span className="block pt-1 text-xs font-semibold text-emerald-700">
+                  Closure Done Date: {formatDate(opportunity.deal.closingDate)}
+                  {canCorrectDate && (
+                    <button type="button" onClick={() => setIsDateEditOpen(true)}
+                      className="ml-2 inline-flex items-center gap-1 rounded px-1 py-0.5 text-indigo-700 underline hover:text-indigo-900 focus-visible:outline">
+                      <Pencil className="h-3 w-3" aria-hidden="true" /> Edit date
+                    </button>
+                  )}
+                </span>
+              )}
             </div>
             <div className="w-10 h-10 rounded-md bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
               <Calendar className="w-5 h-5" />
@@ -1097,6 +1122,15 @@ export const OpportunityDetailPage = () => {
               </div>
             </div>
 
+            {selectedOutcome === 'WON' && (
+              <label className="block space-y-1 text-xs font-bold text-slate-700">
+                Closure Done Date <span className="text-rose-600">*</span>
+                <input type="date" value={actualCloseDate} onChange={(e) => setActualCloseDate(e.target.value)}
+                  max={new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10)}
+                  required className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" />
+                <span className="block font-normal text-slate-500">Use the day the deal was actually won.</span>
+              </label>
+            )}
             {/* Remarks Textarea */}
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-700 block">Closing Remarks / Notes</label>
@@ -1121,7 +1155,7 @@ export const OpportunityDetailPage = () => {
               </button>
               <button
                 type="button"
-                disabled={closeMutation.isPending}
+                disabled={closeMutation.isPending || (selectedOutcome === 'WON' && !actualCloseDate)}
                 onClick={handleConfirmClose}
                 className={`px-4 py-2 text-xs font-bold text-white rounded-md shadow-xs transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-60 ${selectedOutcome === 'WON'
                   ? 'bg-emerald-600 hover:bg-emerald-700'
@@ -1220,6 +1254,13 @@ export const OpportunityDetailPage = () => {
       )}
 
       {/* Proposals Integration */}
+      {isDateEditOpen && canCorrectDate && opportunity.status === 'WON' && opportunity.deal?.outcome === 'WON' && (
+        <CorrectClosureDateDialog opportunity={opportunity} onClose={() => setIsDateEditOpen(false)} />
+      )}
+      {isEditOpen && canEditOpp && opportunity.status === 'OPEN' && (
+        <EditOpportunityDialog opportunity={opportunity} onClose={() => setIsEditOpen(false)} />
+      )}
+
       <ProposalModal
         isOpen={isProposalModalOpen}
         onClose={() => {

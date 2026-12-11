@@ -15,9 +15,12 @@ const buildQueryString = (params = {}) => {
 /**
  * Fetch paginated list of opportunities
  */
-export const getOpportunities = (params = {}) => {
-  return apiClient(`/opportunities${buildQueryString(params)}`, { method: 'GET' });
+export const getOpportunities = (params = {}, signal) => {
+  return apiClient(`/opportunities${buildQueryString(params)}`, { method: 'GET', signal });
 };
+
+export const getOpportunityEditOptions = (id, signal) =>
+  apiClient(`/opportunities/${id}/edit-options`, { method: 'GET', signal });
 
 /**
  * Fetch a single opportunity profile by ID

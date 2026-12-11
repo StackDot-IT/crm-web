@@ -138,9 +138,9 @@ export const OpportunityCard = ({ opportunity, onClick, isOverlay = false }) => 
             <span>{opportunity.probabilityPercentage || 10}%</span>
           </div>
 
-          <div className="flex items-center gap-0.5" title="Closing Date">
+          <div className="flex items-center gap-0.5" title={opportunity.status === 'WON' && opportunity.deal?.closingDate ? 'Closure Done Date' : 'Target Closing Date'}>
             <Calendar className="w-2.5 h-2.5 shrink-0" />
-            <span>{formatDate(opportunity.closingDate)}</span>
+            <span>{formatDate(opportunity.status === 'WON' && opportunity.deal?.closingDate ? opportunity.deal.closingDate : opportunity.closingDate)}</span>
           </div>
         </div>
       </div>
