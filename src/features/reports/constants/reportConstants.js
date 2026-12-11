@@ -47,7 +47,8 @@ export const SYSTEM_REPORTS_METADATA = {
       { header: 'Expected Revenue', accessorKey: 'expectedRevenue', cell: (row) => `₹${Number(row.expectedRevenue || 0).toLocaleString('en-IN')}` },
       { header: 'Probability', accessorKey: 'probabilityPercentage', cell: (row) => `${row.probabilityPercentage}%` },
       { header: 'Status', accessorKey: 'status' },
-      { header: 'Closing Date', accessorKey: 'closingDate', cell: (row) => new Date(row.closingDate).toLocaleDateString() }
+      { header: 'Target Closing Date', accessorKey: 'closingDate', cell: (row) => new Date(row.closingDate).toLocaleDateString() },
+      { header: 'Closure Done Date', accessorKey: 'deal', cell: (row) => row.status === 'WON' && row.deal?.closingDate ? new Date(row.deal.closingDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—' }
     ]
   },
   DEAL_REPORT: {

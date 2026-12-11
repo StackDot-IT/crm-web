@@ -28,23 +28,24 @@ export const OPPORTUNITY_KEYS = {
 /**
  * Hook to fetch paginated list of opportunities
  */
-export const useOpportunitiesQuery = (params = {}) => {
+export const useOpportunitiesQuery = (params = {}, { allPages = false } = {}) => {
   return useQuery({
-    queryKey: OPPORTUNITY_KEYS.list(params),
-    queryFn: async () => {
-      const res = await getOpportunities(params);
-      const rawData = res?.data || res;
-      const items = Array.isArray(rawData?.items)
-        ? rawData.items
-        : Array.isArray(rawData)
-        ? rawData
-        : Array.isArray(res?.items)
-        ? res.items
-        : [];
-      return {
-        items,
-        pagination: rawData?.pagination || res?.pagination || { total: items.length, page: 1, limit: 100, totalPages: 1 },
+    queryKey: OPPORTUNITY_KEYS.list({ ...params, allPages }),
+    queryFn: async ({ signal }) => {
+      const first = await getOpportunities(params, signal);
+      const unpack = (res) => {
+        const raw = res?.data || res;
+        return { items: Array.isArray(raw) ? raw : (raw?.items || res?.items || []),
+          pagination: raw?.pagination || res?.pagination };
       };
+      const { items, pagination } = unpack(first);
+      if (!allPages || !pagination) return { items, pagination };
+      const byId = new Map(items.map((item) => [item.id, item]));
+      for (let page = Number(pagination.page || 1) + 1; page <= Number(pagination.totalPages); page += 1) {
+        const next = unpack(await getOpportunities({ ...params, page }, signal));
+        for (const item of next.items) byId.set(item.id, item);
+      }
+      return { items: [...byId.values()], pagination };
     },
     placeholderData: (prev) => prev,
     staleTime: 5000,

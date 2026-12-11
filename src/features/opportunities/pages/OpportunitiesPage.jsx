@@ -458,6 +458,7 @@ export const OpportunitiesPage = () => {
   const [pendingStageId, setPendingStageId] = useState(null);
   const [closeOutcome, setCloseOutcome] = useState('WON');
   const [closeRemarks, setCloseRemarks] = useState('');
+  const [actualCloseDate, setActualCloseDate] = useState('');
 
   // Win/Loss reasons (fetched when needed)
   const winLossReasonsQuery = useQuery({
@@ -491,7 +492,7 @@ export const OpportunitiesPage = () => {
     ...(isUserId && { ownerId: userFilter.replace('userId:', '') }),
     ...(rawOwnerId && { ownerId: rawOwnerId }),
   };
-  const { data, isLoading, isError, error, isFetching } = useOpportunitiesQuery(queryParams);
+  const { data, isLoading, isError, error, isFetching } = useOpportunitiesQuery(queryParams, { allPages: true });
 
   const createMutation = useCreateOpportunityMutation();
   const updateMutation = useUpdateOpportunityMutation();
@@ -522,6 +523,7 @@ export const OpportunitiesPage = () => {
     if (isWon || isLost || isCancelled) {
       const outcome = isWon ? 'WON' : isLost ? 'LOST' : 'CANCELLED';
       const oppObj = opportunities.find((o) => Number(o.id) === Number(opportunityId));
+      setActualCloseDate('');
       setCloseOutcome(outcome);
       setClosingOpportunity(oppObj);
       setPendingStageId(targetStageId);
@@ -557,7 +559,7 @@ export const OpportunitiesPage = () => {
   };
 
   const handleConfirmClose = async (reasonId = null, extraRemarks = null) => {
-    if (!closingOpportunity) return;
+    if (!closingOpportunity || (closeOutcome === 'WON' && !actualCloseDate)) return;
 
     // Resolve the target stage by stageType (WON / LOST / CANCELLED) from the stages list.
     const targetStageObj = stages.find(
@@ -593,9 +595,10 @@ export const OpportunitiesPage = () => {
     setClosingOpportunity(null);
     setPendingStageId(null);
     setCloseRemarks('');
+    setActualCloseDate('');
 
     try {
-      const payload = { outcome, remarks };
+      const payload = { outcome, remarks, ...(outcome === 'WON' && { actualCloseDate }) };
       if (reasonId) payload.reasonId = reasonId;
       await closeMutation.mutateAsync({
         id: oppId,
@@ -980,7 +983,7 @@ export const OpportunitiesPage = () => {
                 state: { leadName: opp.lead?.name || opp.opportunityName, opportunityName: opp.opportunityName },
               })
             }
-            onCloseClick={(opp) => setClosingOpportunity(opp)}
+            onCloseClick={(opp) => { setCloseOutcome('WON'); setActualCloseDate(''); setClosingOpportunity(opp); }}
           />
           {!isLoading && !isError && (
             <Pagination
@@ -1016,6 +1019,8 @@ export const OpportunitiesPage = () => {
         onClose={() => setSelectedOpportunityId(null)}
         onCloseOpportunityClick={(opp) => {
           setSelectedOpportunityId(null);
+          setCloseOutcome('WON');
+          setActualCloseDate('');
           setClosingOpportunity(opp);
         }}
       />
@@ -1094,6 +1099,15 @@ export const OpportunitiesPage = () => {
               </div>
             </div>
 
+            {closeOutcome === 'WON' && (
+              <label className="block space-y-1 text-xs font-bold text-slate-700">
+                Closure Done Date <span className="text-rose-600">*</span>
+                <input type="date" value={actualCloseDate} onChange={(e) => setActualCloseDate(e.target.value)}
+                  max={new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10)}
+                  required className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" />
+                <span className="block font-normal text-slate-500">Use the day the deal was actually won.</span>
+              </label>
+            )}
             {/* Remarks Textarea */}
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-700 block">Closing Remarks / Notes</label>
@@ -1122,7 +1136,7 @@ export const OpportunitiesPage = () => {
               </button>
               <button
                 type="button"
-                disabled={closeMutation.isPending}
+                disabled={closeMutation.isPending || (closeOutcome === 'WON' && !actualCloseDate)}
                 onClick={() => handleConfirmClose(null, closeRemarks)}
                 className={`px-4 py-2 text-xs font-bold text-white rounded-md shadow-xs transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-60 ${closeOutcome === 'WON'
                   ? 'bg-emerald-600 hover:bg-emerald-700'
