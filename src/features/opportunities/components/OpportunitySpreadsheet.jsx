@@ -1,3 +1,4 @@
+import { NextFollowup } from '../../followups/components/NextFollowup';
 import React, { useState, useRef, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import Table from '../../../shared/components/elements/Table';
@@ -181,6 +182,12 @@ export const OpportunitySpreadsheet = ({
           {row.probabilityPercentage || 10}%
         </span>
       ),
+    },
+    {
+      header: 'Next follow-up',
+      accessorKey: 'nextFollowup',
+      className: 'min-w-[190px]',
+      cell: (row) => <NextFollowup leadId={row.leadId ?? row.lead?.id} compact showLabel={false} />,
     },
     {
       header: 'Close Date',

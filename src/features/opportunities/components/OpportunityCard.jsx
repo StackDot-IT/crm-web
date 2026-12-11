@@ -1,3 +1,4 @@
+import { NextFollowup } from '../../followups/components/NextFollowup';
 // src/features/opportunities/components/OpportunityCard.jsx
 import React, { useMemo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -122,6 +123,8 @@ export const OpportunityCard = ({ opportunity, onClick, isOverlay = false }) => 
           <span className="font-semibold text-primary">{opportunity.owner?.name?.split(' ')[0] || 'Unassigned'}</span>
         </div>
       </div>
+
+      <div className="mb-2"><NextFollowup leadId={opportunity.leadId ?? opportunity.lead?.id} readOnly={isOverlay} /></div>
 
       {/* Footer: Revenue + Probability + Closing Date */}
       <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[11px]">
